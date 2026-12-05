@@ -18,6 +18,9 @@ uploaded anywhere.
 - Printable storyboards (SVG), scene templates with parallax layer plans, and
   generated shot projects: a ten-joint stickman per cast member standing on the
   stage, ready to animate in one step.
+- Sound design paperwork (cue sheets, ADR recording sheet, loudness plan), cinema
+  camera moves (push in, crane, whip pan, handheld, dutch roll, dolly zoom) and
+  keyed fades with edit plans for dissolves and whips.
 
 ## Run it
 
@@ -57,6 +60,7 @@ answers with the server identity.
 | Film pipeline | `screenplay_parse`, `film_new`, `film_load`, `film_save`, `film_info`, `shot_add`, `shot_update`, `shot_remove`, `shot_list`, `cast_add`, `cast_list`, `caption_add`, `caption_export_srt`, `continuity_check`, `render_plan` |
 | Storyboards and assembly | `storyboard_svg`, `shot_list_sheet`, `scene_list`, `scene_plan`, `scene_set_shot`, `project_generate` |
 | Titles and delivery | `title_card`, `credits_roll`, `title_captions`, `film_report`, `delivery_presets`, `delivery_set` |
+| Sound and cinematography | `sound_cue_add`, `sound_cue_remove`, `sound_cue_sheet`, `sound_cue_csv`, `adr_sheet`, `loudness_plan`, `cinema_moves`, `cinema_camera`, `transition_list`, `transition_apply` |
 | AI bridge | `ai_status`, `ai_complete` |
 
 Three prompts get a client started: `direct_a_film` (story → rendered plan),
@@ -107,5 +111,6 @@ The tests cover the container formats (both versions, damage detection), the
 document model (poses, tweens with shortest-turn angles, camera moves), the
 motion library (rig mapping, cycles and staged actions), lip sync timing, titles
 and credits, the film report and delivery presets, storyboard and scene plans,
-project generation round trips, and the protocol end to end through a real
-server instance.
+project generation round trips, sound cue sheets and loudness plans, cinema
+camera moves and keyed fades, and the protocol end to end through a real server
+instance.

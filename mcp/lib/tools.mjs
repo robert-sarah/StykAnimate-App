@@ -25,6 +25,11 @@ import {DELIVERY_PRESETS, applyDeliveryPreset, filmReport} from './report.mjs';
 import {shotListSheet, storyboardSvg} from './storyboard.mjs';
 import {SCENE_TEMPLATES, sceneList, scenePlan, setShotScene} from './scenes.mjs';
 import {STICKMAN_RIG, newProjectDocument} from './assembly.mjs';
+import {addCue, adrSheet, cueSheet, cueSheetCsv, loudnessPlan, removeCue} from './sound.mjs';
+import {
+  CINEMA_MOVES, TRANSITIONS, applyCinematicCamera, applyTransition, cinematicCameraFrames,
+  transitionPlan,
+} from './cinema.mjs';
 
 const numberSchema = (description, extras = {}) => ({type: 'number', description, ...extras});
 const integerSchema = (description, extras = {}) => ({type: 'integer', description, ...extras});
@@ -840,6 +845,132 @@ export function buildTools(session) {
       session.activeProject = target;
       shot.project = target;
       return {path: target, shot: shot.id, figures: (film.cast ?? []).length || 1, rig: STICKMAN_RIG};
+    },
+  );
+
+  // ---- Sound and cinematography -------------------------------------------
+  tool(
+    'sound_cue_add',
+    'Add a sound cue to the mix plan: music, sfx, vo or ambience, with its frame range, level and notes.',
+    objectSchema('The cue.', {
+      type: stringSchema('Cue kind.', {enum: ['music', 'sfx', 'vo', 'ambience']}),
+      name: stringSchema('What it is called on the sheet.'),
+      shot_id: stringSchema('Shot it belongs to; it takes the shot frame range when no range is given.'),
+      start_frame: integerSchema('First frame.'),
+      end_frame: integerSchema('Last frame.'),
+      gain_db: numberSchema('Level in dB; a default per kind when omitted.'),
+      notes: stringSchema('Mix notes.'),
+    }, ['type', 'name']),
+    (input) => {
+      const {film} = session.film();
+      return addCue(film, input);
+    },
+  );
+
+  tool(
+    'sound_cue_remove',
+    'Remove a sound cue from the mix plan.',
+    objectSchema('Which cue.', {id: stringSchema('Cue id.')}, ['id']),
+    ({id}) => {
+      const {film} = session.film();
+      return removeCue(film, id);
+    },
+  );
+
+  tool(
+    'sound_cue_sheet',
+    'The mix cue sheet as text: timecodes, cue kinds, levels, shots and notes in playing order.',
+    objectSchema('No arguments.'),
+    () => {
+      const {film} = session.film();
+      return cueSheet(film);
+    },
+  );
+
+  tool(
+    'sound_cue_csv',
+    'The cue sheet as CSV for a spreadsheet or a DAW; writes the file when a path is given.',
+    objectSchema('Where to write.', {path: stringSchema('Optional output path.')}),
+    ({path}) => {
+      const {film} = session.film();
+      const csv = cueSheetCsv(film);
+      if (path) atomicWrite(session.path(path), Buffer.from(`${csv}\n`, 'utf8'));
+      return {csv, written: path ? session.path(path) : null};
+    },
+  );
+
+  tool(
+    'adr_sheet',
+    'The dialogue recording sheet: every line with its shot, its length and a take box for the booth.',
+    objectSchema('No arguments.'),
+    () => {
+      const {film} = session.film();
+      return adrSheet(film);
+    },
+  );
+
+  tool(
+    'loudness_plan',
+    'The mix levels: delivery loudness target, how voice, music, ambience and effects relate, and the rules that keep dialogue intelligible.',
+    objectSchema('No arguments.'),
+    () => {
+      const {film} = session.film();
+      return loudnessPlan(film);
+    },
+  );
+
+  tool(
+    'cinema_moves',
+    'The cinema camera moves: push in, pull back, crane up and down, whip pan, handheld, dutch roll and dolly zoom, with sample frames.',
+    objectSchema('No arguments.'),
+    () => ({
+      moves: CINEMA_MOVES.map(name => ({name, preview: cinematicCameraFrames(name, {count: 3})})),
+      notes: 'Lay one across a tick range with cinema_camera. Handheld and whips want a short range; cranes want a long one.',
+    }),
+  );
+
+  tool(
+    'cinema_camera',
+    'Lay a cinema camera move across the keyframes in a tick range.',
+    objectSchema('The move and range.', {
+      move: stringSchema('Move name, from cinema_moves.', {enum: CINEMA_MOVES}),
+      from_tick: integerSchema('First tick of the move.'),
+      to_tick: integerSchema('Last tick of the move.'),
+      strength: numberSchema('Scales the whole gesture.'),
+    }, ['move']),
+    ({move, from_tick, to_tick, strength}) => {
+      const {document} = session.project();
+      return applyCinematicCamera(
+        document, move,
+        {fromTick: from_tick ?? 0, toTick: to_tick ?? null, strength: strength ?? 1},
+        {timeline, getCamera, setCamera},
+      );
+    },
+  );
+
+  tool(
+    'transition_list',
+    'The transitions a film can cut with: cut, fade to black or white, dissolve and whip — what each runs and what happens in the edit.',
+    objectSchema('No arguments.'),
+    ({fps}) => TRANSITIONS.map(type => transitionPlan(type, {fps})),
+  );
+
+  tool(
+    'transition_apply',
+    'Key a fade at the head, the tail or both ends of the project (figure opacity ramps). Cuts, dissolves and whips return the edit plan instead.',
+    objectSchema('The transition.', {
+      type: stringSchema('Transition kind.', {enum: TRANSITIONS}),
+      frames: integerSchema('How long the transition runs.'),
+      color: stringSchema('The background the fade happens against.', {enum: ['black', 'white']}),
+      where: stringSchema('Where to key it.', {enum: ['in', 'out', 'both']}),
+    }, ['type']),
+    ({type, frames, color, where}) => {
+      const {document} = session.project();
+      return applyTransition(
+        document, type,
+        {frames: frames ?? 12, color: color ?? 'black', where: where ?? 'both'},
+        {insertKeyframe, setPose, getPose, timeline},
+      );
     },
   );
 

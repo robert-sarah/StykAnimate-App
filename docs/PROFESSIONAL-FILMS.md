@@ -103,11 +103,15 @@ Built here, in order:
 4. **Storyboards, scenes and assembly**: printable storyboard sheets (SVG),
    scene templates with parallax layer plans, and generated shot projects — a
    ten-joint stickman per cast member on the stage, ready to animate. *Done.*
-5. **Titles and delivery**: title cards in the title-safe area, credits,
+5. **Sound and cinematography**: mix cue sheets (text and CSV), the dialogue
+   recording sheet, the loudness plan, cinema camera moves (push in, crane, whip
+   pan, handheld, dutch roll, dolly zoom) and keyed fades with edit plans for
+   dissolves and whips. *Done.*
+6. **Titles and delivery**: title cards in the title-safe area, credits,
    delivery presets (1080p, 4K, cinema scope, vertical, social, GIF, alpha,
    frames) and a director's report: length, average shot length, pacing,
    dialogue density, caption coverage. *Done.*
-6. **AI bridge**: the server can route its own tools through an AI model
+7. **AI bridge**: the server can route its own tools through an AI model
    (any OpenAI-compatible or Anthropic-style endpoint, configured by the
    person who runs it) so a local model can generate storyboards or inbetween
    poses without a human pasting JSON. *Done.*
