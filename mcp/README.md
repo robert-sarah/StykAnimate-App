@@ -21,6 +21,10 @@ uploaded anywhere.
 - Sound design paperwork (cue sheets, ADR recording sheet, loudness plan), cinema
   camera moves (push in, crane, whip pan, handheld, dutch roll, dolly zoom) and
   keyed fades with edit plans for dissolves and whips.
+- One-call filmmaking: `film_scaffold` generates a complete animatable short film
+  (title card, story beats with motion keyed in, dialogue with captions, sound
+  cues, credits), and the render queue turns the plan into `styk export` calls for
+  a night render.
 
 ## Run it
 
@@ -61,6 +65,7 @@ answers with the server identity.
 | Storyboards and assembly | `storyboard_svg`, `shot_list_sheet`, `scene_list`, `scene_plan`, `scene_set_shot`, `project_generate` |
 | Titles and delivery | `title_card`, `credits_roll`, `title_captions`, `film_report`, `delivery_presets`, `delivery_set` |
 | Sound and cinematography | `sound_cue_add`, `sound_cue_remove`, `sound_cue_sheet`, `sound_cue_csv`, `adr_sheet`, `loudness_plan`, `cinema_moves`, `cinema_camera`, `transition_list`, `transition_apply` |
+| Scaffolding and rendering | `beat_list`, `film_scaffold`, `render_queue`, `render_script`, `render_checklist` |
 | AI bridge | `ai_status`, `ai_complete` |
 
 Three prompts get a client started: `direct_a_film` (story → rendered plan),

@@ -111,7 +111,12 @@ Built here, in order:
    delivery presets (1080p, 4K, cinema scope, vertical, social, GIF, alpha,
    frames) and a director's report: length, average shot length, pacing,
    dialogue density, caption coverage. *Done.*
-7. **AI bridge**: the server can route its own tools through an AI model
+7. **One-call filmmaking and the render queue**: `film_scaffold` generates a
+   complete animatable short film (title card, story beats with motion keyed in,
+   dialogue with captions, sound cues, credits) and the render queue turns the
+   plan into `styk export` calls for a night render, with a checklist of what must
+   hold first. *Done.*
+8. **AI bridge**: the server can route its own tools through an AI model
    (any OpenAI-compatible or Anthropic-style endpoint, configured by the
    person who runs it) so a local model can generate storyboards or inbetween
    poses without a human pasting JSON. *Done.*

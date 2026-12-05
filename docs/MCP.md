@@ -58,12 +58,15 @@ is plain JSON with a `version` field; unknown fields survive there too.
 
 ## Generated files
 
-The pipeline writes three kinds of file, all plain and all the person's own:
+The pipeline writes four kinds of file, all plain and all the person's own:
 project containers (`.styk`), storyboard sheets (`.svg`, XML-escaped text,
-title-safe placements) and the film plan sidecar. A generated project is a
-normal document with a ten-joint stickman per cast member (`mcp/lib/assembly.mjs`)
-and opens in the app like any other project; its `_stykRig` field names the
-motion roles and is an unknown field to the app, which keeps it intact.
+title-safe placements), the film plan sidecar, and render scripts (`sh`) whose
+calls match `styk export <file> <tick | first-last> <out.png | folder>` exactly
+(`engine/crates/styk-cli/src/export.rs`). A generated project is a normal
+document with a ten-joint stickman per cast member (`mcp/lib/assembly.mjs`) and
+opens in the app like any other project; its `_stykRig` field names the motion
+roles and is an unknown field to the app, which keeps it intact. A render script
+exports frame folders; encoding frames to a movie is the app's export sheet.
 
 ## Checks
 

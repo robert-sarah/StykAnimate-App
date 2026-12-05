@@ -30,6 +30,8 @@ import {
   CINEMA_MOVES, TRANSITIONS, applyCinematicCamera, applyTransition, cinematicCameraFrames,
   transitionPlan,
 } from './cinema.mjs';
+import {BEATS, scaffoldFilm} from './scaffold.mjs';
+import {queueChecklist, queueScript, renderQueue} from './renderqueue.mjs';
 
 const numberSchema = (description, extras = {}) => ({type: 'number', description, ...extras});
 const integerSchema = (description, extras = {}) => ({type: 'integer', description, ...extras});
@@ -971,6 +973,113 @@ export function buildTools(session) {
         {frames: frames ?? 12, color: color ?? 'black', where: where ?? 'both'},
         {insertKeyframe, setPose, getPose, timeline},
       );
+    },
+  );
+
+  // ---- Scaffolding and rendering ------------------------------------------
+  tool(
+    'beat_list',
+    'The story beats a scaffold composes from: arrival, meeting, confrontation, chase, fall and resolution — with their staging, camera, motion and dialogue.',
+    objectSchema('No arguments.'),
+    () => Object.entries(BEATS).map(([id, beat]) => ({
+      id,
+      title: beat.title,
+      framing: beat.framing,
+      camera: beat.camera,
+      action: beat.action,
+      motion: beat.motion,
+      duration_frames: beat.duration_frames,
+    })),
+  );
+
+  tool(
+    'film_scaffold',
+    'Generate a complete, animatable short film in one call: title card, story beats with motion keyed into a project per shot, dialogue with captions, sound cues and end credits. Every part is then editable with the other tools.',
+    objectSchema('The film to scaffold.', {
+      title: stringSchema('Film title.'),
+      fps: integerSchema('Frame rate.'),
+      width: integerSchema('Canvas width.'),
+      height: integerSchema('Canvas height.'),
+      cast_names: {type: 'array', items: stringSchema('Character name.'), description: 'Who is in it; two names by default.'},
+      beats: {type: 'array', items: stringSchema('Beat id, from beat_list.'), description: 'The story beats in order.'},
+      title_card_frames: integerSchema('How long the title card holds.'),
+      credits_seconds: numberSchema('How long the credits run.'),
+      write_projects: {type: 'boolean', description: 'Write the generated .styk project per shot to disk (true by default).'},
+    }),
+    ({title, fps, width, height, cast_names, beats, title_card_frames, credits_seconds, write_projects}) => {
+      const {film, documents, frames} = scaffoldFilm({
+        title,
+        fps,
+        canvas: {width: width ?? 1920, height: height ?? 1080},
+        castNames: cast_names,
+        beats,
+        titleCardFrames: title_card_frames,
+        creditsSeconds: credits_seconds,
+      });
+      const path = session.path(`${slug(film.title)}.film.json`);
+      session.films.set(path, film);
+      session.activeFilm = {path, film};
+      const written = [];
+      if (write_projects !== false) {
+        for (const [shotId, document] of documents) {
+          const target = session.path(`${slug(film.title)}-${slug(shotId)}.styk`);
+          atomicWrite(target, encodeContainer(document, 'styk'));
+          const shot = film.shots.find(candidate => candidate.id === shotId);
+          if (shot) shot.project = target;
+          session.documents.set(target, document);
+          written.push(target);
+        }
+      }
+      atomicWrite(path, Buffer.from(`${JSON.stringify(film, null, 2)}\n`, 'utf8'));
+      return {
+        film_plan: path,
+        projects: written,
+        shots: film.shots.length,
+        frames,
+        captions: film.captions.length,
+        cues: film.cues.length,
+      };
+    },
+  );
+
+  tool(
+    'render_queue',
+    'The film as a render queue: one export entry per shot with its project, tick range, delivery size and output folder, plus the totals.',
+    objectSchema('No arguments.'),
+    () => {
+      const {film} = session.film();
+      return renderQueue(film);
+    },
+  );
+
+  tool(
+    'render_script',
+    'The render queue as a runnable shell script (styk export per shot, stopping at the first failure). Writes it to a file when a path is given.',
+    objectSchema('The script.', {
+      path: stringSchema('Optional output path for the script.'),
+      styk_path: stringSchema('Path of the styk binary (build it with cargo run -p styk-cli).'),
+      cpu: {type: 'boolean', description: 'Rasterize on the CPU (for machines without a GPU).'},
+      verify: integerSchema('Repeat each range N times and report frames that differ.'),
+    }),
+    ({path, styk_path, cpu, verify}) => {
+      const {film} = session.film();
+      const script = queueScript(renderQueue(film), {
+        stykPath: styk_path ?? 'styk',
+        cpu: cpu ?? false,
+        verify: verify ?? null,
+      });
+      if (path) atomicWrite(session.path(path), Buffer.from(`${script}\n`, 'utf8'));
+      return {script, written: path ? session.path(path) : null};
+    },
+  );
+
+  tool(
+    'render_checklist',
+    'What must be true before a night render: every shot has a project, the sound plan is placed, the captions exist.',
+    objectSchema('No arguments.'),
+    () => {
+      const {film} = session.film();
+      return queueChecklist(film, renderQueue(film));
     },
   );
 
