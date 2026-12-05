@@ -28,6 +28,9 @@ uploaded anywhere.
 - Conform and continuity: move a film between frame rates without drift, slow a
   shot down or speed it up with the plan and the project both handled, and check
   visual continuity across shots before the render.
+- A production calendar: shot estimates with revision passes, working days and
+  capacity, milestones (storyboard lock, animation lock, mix, delivery) and a
+  studio sheet, a CSV and an on-track status.
 
 ## Run it
 
@@ -70,6 +73,7 @@ answers with the server identity.
 | Sound and cinematography | `sound_cue_add`, `sound_cue_remove`, `sound_cue_sheet`, `sound_cue_csv`, `adr_sheet`, `loudness_plan`, `cinema_moves`, `cinema_camera`, `transition_list`, `transition_apply` |
 | Scaffolding and rendering | `beat_list`, `film_scaffold`, `render_queue`, `render_script`, `render_checklist` |
 | Conform and continuity | `conform_ratio`, `conform_plan`, `conform_apply`, `speed_plan`, `retime_project`, `consistency_check` |
+| Production scheduling | `schedule_new`, `schedule_estimate`, `schedule_plan`, `schedule_add_day`, `schedule_assign`, `schedule_add_milestone`, `schedule_sheet`, `schedule_csv`, `schedule_status` |
 | AI bridge | `ai_status`, `ai_complete` |
 
 Three prompts get a client started: `direct_a_film` (story → rendered plan),

@@ -120,7 +120,11 @@ Built here, in order:
    exact ratios, one rounding), slow motion and fast motion with the plan and the
    project both handled, and a visual continuity check across shots (canvas, rate,
    figure colours and names, project lengths, cameras). *Done.*
-9. **AI bridge**: the server can route its own tools through an AI model
+9. **Production calendar**: shot estimates (setup, lip sync, revision passes),
+   working days with capacity, day planning that never splits a shot, buffer and
+   unit days, milestones (storyboard lock, animation lock, mix, delivery), studio
+   sheet, CSV and an on-track status. *Done.*
+10. **AI bridge**: the server can route its own tools through an AI model
    (any OpenAI-compatible or Anthropic-style endpoint, configured by the
    person who runs it) so a local model can generate storyboards or inbetween
    poses without a human pasting JSON. *Done.*
