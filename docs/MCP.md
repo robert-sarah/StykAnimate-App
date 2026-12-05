@@ -56,6 +56,15 @@ project: it is a director's file (cast, shots, captions, delivery), it diffs
 cleanly in version control, and it keeps the animation data clean. The sidecar
 is plain JSON with a `version` field; unknown fields survive there too.
 
+## Generated files
+
+The pipeline writes three kinds of file, all plain and all the person's own:
+project containers (`.styk`), storyboard sheets (`.svg`, XML-escaped text,
+title-safe placements) and the film plan sidecar. A generated project is a
+normal document with a ten-joint stickman per cast member (`mcp/lib/assembly.mjs`)
+and opens in the app like any other project; its `_stykRig` field names the
+motion roles and is an unknown field to the app, which keeps it intact.
+
 ## Checks
 
 `npm run mcp:test` runs `node --test mcp/test/*.test.mjs`: container round trips

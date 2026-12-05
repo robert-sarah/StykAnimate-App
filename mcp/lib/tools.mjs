@@ -16,12 +16,15 @@ import {
 } from './document.mjs';
 import {
   addCaption, addCast, addShot, captionsToSrt, continuityCheck, newFilm, parseScreenplay,
-  removeShot, renderPlan, updateShot,
+  removeShot, renderPlan, slug, updateShot,
 } from './film.mjs';
 import {PRESETS, PRESET_FRAMES, applyMotion, motionFrames, rigRoles} from './motion.mjs';
 import {shotLipSync, visemeCatalog, visemeTrack} from './lipsync.mjs';
 import {creditsRoll, titleCard, titleCaptions} from './titles.mjs';
 import {DELIVERY_PRESETS, applyDeliveryPreset, filmReport} from './report.mjs';
+import {shotListSheet, storyboardSvg} from './storyboard.mjs';
+import {SCENE_TEMPLATES, sceneList, scenePlan, setShotScene} from './scenes.mjs';
+import {STICKMAN_RIG, newProjectDocument} from './assembly.mjs';
 
 const numberSchema = (description, extras = {}) => ({type: 'number', description, ...extras});
 const integerSchema = (description, extras = {}) => ({type: 'integer', description, ...extras});
@@ -739,6 +742,104 @@ export function buildTools(session) {
     ({preset}) => {
       const {film} = session.film();
       return {preset, render: applyDeliveryPreset(film, preset)};
+    },
+  );
+
+  // ---- Storyboards and assembly -------------------------------------------
+  tool(
+    'storyboard_svg',
+    'The film plan as a printable storyboard sheet (SVG): each shot gets a staging sketch, camera diagram, timing, action and dialogue. Writes the page files and returns their paths.',
+    objectSchema('Where to write.', {
+      path: stringSchema('Output path; numbered pages come from it when the film needs more than one.'),
+      columns: integerSchema('Panels per row, 3 by default.'),
+      rows: integerSchema('Rows per page, 2 by default.'),
+    }),
+    ({path, columns, rows}) => {
+      const {film} = session.film();
+      const pages = storyboardSvg(film, {columns, rows});
+      const base = path ? session.path(path) : session.path(`${slug(film.title)}.storyboard.svg`);
+      const written = pages.map((svg, index) => {
+        const target = pages.length === 1 ? base : base.replace(/\.svg$/, '') + `-page${index + 1}.svg`;
+        atomicWrite(target, Buffer.from(svg, 'utf8'));
+        return target;
+      });
+      return {pages: written, shots: film.shots?.length ?? 0};
+    },
+  );
+
+  tool(
+    'shot_list_sheet',
+    'The production shot list as plain text: ids, framing, frame ranges, camera, action, dialogue and sound, in shooting order.',
+    objectSchema('No arguments.'),
+    () => {
+      const {film} = session.film();
+      return shotListSheet(film);
+    },
+  );
+
+  tool(
+    'scene_list',
+    'Scene templates for backgrounds: rooftop, street, forest, orbit, interior and stage, with their mood, layers and props.',
+    objectSchema('No arguments.'),
+    () => sceneList(),
+  );
+
+  tool(
+    'scene_plan',
+    'A scene template as a placement plan: layer rectangles with parallax, palette, prop anchors and lighting notes for the delivery canvas.',
+    objectSchema('Which scene.', {
+      template: stringSchema('Template id, from scene_list.', {enum: Object.keys(SCENE_TEMPLATES)}),
+      width: integerSchema('Canvas width.'),
+      height: integerSchema('Canvas height.'),
+      flip: {type: 'boolean', description: 'Mirror the parallax (the scene faces the other way).'},
+    }, ['template']),
+    ({template, width, height, flip}) => scenePlan(template, {width, height, flip}),
+  );
+
+  tool(
+    'scene_set_shot',
+    'Attach a scene template to a shot of the film plan.',
+    objectSchema('Which shot and scene.', {
+      shot_id: stringSchema('Shot id.'),
+      template: stringSchema('Template id, from scene_list.'),
+    }, ['shot_id', 'template']),
+    ({shot_id, template}) => {
+      const {film} = session.film();
+      return setShotScene(film, shot_id, template);
+    },
+  );
+
+  tool(
+    'project_generate',
+    'Generate a ready-to-animate project file for a shot: delivery canvas and fps, a ten-joint stickman per cast member standing on the stage, and a held first keyframe. Writes the .styk file, opens it and returns the rig roles for motion_apply.',
+    objectSchema('The shot to stage.', {
+      shot_id: stringSchema('Shot id in the film plan.'),
+      path: stringSchema('Where to write the project; a name derived from the film and shot when omitted.'),
+      width: integerSchema('Canvas width; the delivery width when omitted.'),
+      height: integerSchema('Canvas height; the delivery height when omitted.'),
+      fps: integerSchema('Frame rate; the film fps when omitted.'),
+    }, ['shot_id']),
+    ({shot_id, path, width, height, fps}) => {
+      const {film} = session.film();
+      const shot = film.shots.find(candidate => candidate.id === shot_id);
+      if (!shot) throw new Error(`No shot ${shot_id} in the plan.`);
+      const delivery = film.render ?? {};
+      const document = newProjectDocument({
+        title: `${film.title} — ${shot.id}`,
+        canvas: {width: width ?? delivery.width ?? 1920, height: height ?? delivery.height ?? 1080},
+        fps: fps ?? film.fps ?? 24,
+        cast: film.cast ?? [],
+        scene: shot.scene_template ?? null,
+        hold_ticks: shot.duration_frames ?? 24,
+      });
+      const target = path
+        ? session.path(path)
+        : session.path(`${slug(film.title)}-${slug(shot.id)}.styk`);
+      atomicWrite(target, encodeContainer(document, 'styk'));
+      session.documents.set(target, document);
+      session.activeProject = target;
+      shot.project = target;
+      return {path: target, shot: shot.id, figures: (film.cast ?? []).length || 1, rig: STICKMAN_RIG};
     },
   );
 

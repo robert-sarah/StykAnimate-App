@@ -100,11 +100,14 @@ Built here, in order:
 3. **A motion library**: procedural walk, run, idle, jump, punch, kick, wave,
    nod, fall and fight-combo presets with professional staging, rig-role mapping
    per figure and lip-sync viseme timing from dialogue. *Done.*
-4. **Titles and delivery**: title cards in the title-safe area, credits,
+4. **Storyboards, scenes and assembly**: printable storyboard sheets (SVG),
+   scene templates with parallax layer plans, and generated shot projects — a
+   ten-joint stickman per cast member on the stage, ready to animate. *Done.*
+5. **Titles and delivery**: title cards in the title-safe area, credits,
    delivery presets (1080p, 4K, cinema scope, vertical, social, GIF, alpha,
    frames) and a director's report: length, average shot length, pacing,
    dialogue density, caption coverage. *Done.*
-5. **AI bridge**: the server can route its own tools through an AI model
+6. **AI bridge**: the server can route its own tools through an AI model
    (any OpenAI-compatible or Anthropic-style endpoint, configured by the
    person who runs it) so a local model can generate storyboards or inbetween
    poses without a human pasting JSON. *Done.*

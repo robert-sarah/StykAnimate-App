@@ -8,7 +8,7 @@ What's new in each version of StykAnimate.
 
 ### Added
 
-- An MCP server for AI tools (`mcp/`): connect Claude, Cursor or a local model and let it help make the whole film — read and edit projects, pose figures, animate walk cycles and fights from a motion library, tween shots, move the camera, time lip sync, write subtitles and titles, and take a scripted story to a render plan. See `mcp/README.md`.
+- An MCP server for AI tools (`mcp/`): connect Claude, Cursor or a local model and let it help make the whole film — read and edit projects, generate a shot project with the cast on the stage, animate walk cycles and fights from a motion library, tween shots, move the camera, time lip sync, draw printable storyboards, write subtitles and titles, and take a scripted story to a render plan. See `mcp/README.md`.
 - A redesigned VFX panel: each effect opens as a card with its most useful controls first and the rest under More settings.
 - New value fields in the VFX panel: drag to scrub, click to type a value, and hold Shift or Alt for fine steps.
 - Angle dials, visual style pickers and a Shuffle button for effects that have a random pattern.

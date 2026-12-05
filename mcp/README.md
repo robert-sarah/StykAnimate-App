@@ -9,12 +9,15 @@ uploaded anywhere.
 - Zero dependencies: Node.js 22+ is the only requirement.
 - Files only: the tools read and write project files under a root folder. The
   running app is not involved and is not controlled.
-- Complete film pipeline: screenplay → storyboard → shots → poses and tweens →
-  motion library → camera → lip sync → captions → titles and credits →
+- Complete film pipeline: screenplay → storyboard → shots → projects → poses and
+  tweens → motion library → camera → lip sync → captions → titles and credits →
   continuity → film report → render plan.
 - A motion library: walk, run, idle, jump, punch, kick, wave, nod, fall and a
   fight combo, with professional staging (anticipation, action, follow-through)
   and seamless cycles.
+- Printable storyboards (SVG), scene templates with parallax layer plans, and
+  generated shot projects: a ten-joint stickman per cast member standing on the
+  stage, ready to animate in one step.
 
 ## Run it
 
@@ -52,6 +55,7 @@ answers with the server identity.
 | Lip sync | `lipsync_line`, `lipsync_shot`, `lipsync_visemes` |
 | Cinematography | `camera_get`, `camera_set`, `camera_move` (pan, zoom, dolly, shake) |
 | Film pipeline | `screenplay_parse`, `film_new`, `film_load`, `film_save`, `film_info`, `shot_add`, `shot_update`, `shot_remove`, `shot_list`, `cast_add`, `cast_list`, `caption_add`, `caption_export_srt`, `continuity_check`, `render_plan` |
+| Storyboards and assembly | `storyboard_svg`, `shot_list_sheet`, `scene_list`, `scene_plan`, `scene_set_shot`, `project_generate` |
 | Titles and delivery | `title_card`, `credits_roll`, `title_captions`, `film_report`, `delivery_presets`, `delivery_set` |
 | AI bridge | `ai_status`, `ai_complete` |
 
@@ -102,5 +106,6 @@ npm run mcp:test        # node --test mcp/test/*.test.mjs
 The tests cover the container formats (both versions, damage detection), the
 document model (poses, tweens with shortest-turn angles, camera moves), the
 motion library (rig mapping, cycles and staged actions), lip sync timing, titles
-and credits, the film report and delivery presets, and the protocol end to end
-through a real server instance.
+and credits, the film report and delivery presets, storyboard and scene plans,
+project generation round trips, and the protocol end to end through a real
+server instance.
