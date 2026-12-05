@@ -1,0 +1,98 @@
+# The StykAnimate MCP server
+
+An AI assistant that can animate. This server speaks the Model Context Protocol,
+so any MCP client (Claude, Cursor, a local model, your own script) can open a
+StykAnimate project, read it, pose figures, tween keyframes, move the camera and
+drive a whole stickman film to a render plan — on this machine, with nothing
+uploaded anywhere.
+
+- Zero dependencies: Node.js 22+ is the only requirement.
+- Files only: the tools read and write project files under a root folder. The
+  running app is not involved and is not controlled.
+- Complete film pipeline: screenplay → storyboard → shots → poses and tweens →
+  camera → captions → continuity → render plan.
+
+## Run it
+
+```sh
+node mcp/stykanimate-mcp.mjs --root ~/films        # stdio, what MCP clients spawn
+node mcp/stykanimate-mcp.mjs --root ~/films --http 8787   # or over HTTP
+```
+
+`npm run mcp` and `npm run mcp:test` do the same from the repository root.
+
+### In Claude Desktop, Claude Code, or any MCP client
+
+```json
+{
+  "mcpServers": {
+    "stykanimate": {
+      "command": "node",
+      "args": ["/path/to/StykAnimate-App/mcp/stykanimate-mcp.mjs", "--root", "/path/to/your/films"]
+    }
+  }
+}
+```
+
+Over HTTP, the endpoint is `POST /mcp` with a JSON-RPC body, and `GET /health`
+answers with the server identity.
+
+## What the tools do
+
+| Group | Tools |
+| --- | --- |
+| Projects | `project_open`, `project_info`, `project_validate`, `project_save`, `formats_supported`, `pivot_decode` |
+| Structure | `figure_list`, `object_list`, `layer_list`, `audio_list`, `timeline_list`, `keyframe_at_tick` |
+| Animation | `pose_get`, `pose_set`, `keyframe_insert`, `keyframe_delete`, `keyframe_interpolate` |
+| Cinematography | `camera_get`, `camera_set`, `camera_move` (pan, zoom, dolly, shake) |
+| Film pipeline | `screenplay_parse`, `film_new`, `film_load`, `film_save`, `film_info`, `shot_add`, `shot_update`, `shot_remove`, `shot_list`, `cast_add`, `cast_list`, `caption_add`, `caption_export_srt`, `continuity_check`, `render_plan` |
+| AI bridge | `ai_status`, `ai_complete` |
+
+Three prompts get a client started: `direct_a_film` (story → rendered plan),
+`inbetween_shot` (tween one shot with proper timing) and `polish_dialogue`.
+Two resources carry the know-how: `styk://film-workflow` and
+`styk://document-model`.
+
+## The film plan
+
+Film paperwork lives beside the project as `<project>.film.json`: cast, shots
+with framing and camera, dialogue, sound notes, captions and the delivery
+settings. It is a plain JSON file: version it, diff it, edit it by hand.
+
+## The AI bridge (optional)
+
+`--ai-config` names a JSON file with an endpoint to route prompts through, so a
+model can draft storyboards or dialogue for the tools to apply:
+
+```json
+{
+  "provider": "openai-compatible",
+  "baseUrl": "http://127.0.0.1:11434/v1",
+  "model": "qwen3:14b",
+  "apiKey": ""
+}
+```
+
+`"anthropic"` is also understood. The key lives in that file only: it is never
+logged, never returned by a tool and never written into a project. Nothing is
+sent anywhere until a person runs `ai_complete`.
+
+## Safety and files
+
+- Tools stay under `--root`; a path outside it is refused with an explanation.
+- Saves are atomic: a failed save leaves the file as it was.
+- Unknown fields in a project survive every read, edit and write — the file the
+  app reads is the file that comes back.
+- The server writes version-1 containers, which the app reads indefinitely and
+  upgrades on its next save.
+
+## Tests
+
+```sh
+npm run mcp:test        # node --test mcp/test/*.test.mjs
+```
+
+The tests cover the container formats (both versions, damage detection), the
+document model (poses, tweens with shortest-turn angles, camera moves), the film
+pipeline (screenplay, continuity, SRT, render plan) and the protocol end to end
+through a real server instance.

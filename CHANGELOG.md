@@ -8,6 +8,7 @@ What's new in each version of StykAnimate.
 
 ### Added
 
+- An MCP server for AI tools (`mcp/`): connect Claude, Cursor or a local model and let it read and edit projects, pose figures, tween shots, move the camera, write subtitles and take a scripted story to a render plan. See `mcp/README.md`.
 - A redesigned VFX panel: each effect opens as a card with its most useful controls first and the rest under More settings.
 - New value fields in the VFX panel: drag to scrub, click to type a value, and hold Shift or Alt for fine steps.
 - Angle dials, visual style pickers and a Shuffle button for effects that have a random pattern.
