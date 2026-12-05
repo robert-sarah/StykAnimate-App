@@ -116,7 +116,11 @@ Built here, in order:
    dialogue with captions, sound cues, credits) and the render queue turns the
    plan into `styk export` calls for a night render, with a checklist of what must
    hold first. *Done.*
-8. **AI bridge**: the server can route its own tools through an AI model
+8. **Conform and continuity**: frame-rate changes without drift (24 → 25/30,
+   exact ratios, one rounding), slow motion and fast motion with the plan and the
+   project both handled, and a visual continuity check across shots (canvas, rate,
+   figure colours and names, project lengths, cameras). *Done.*
+9. **AI bridge**: the server can route its own tools through an AI model
    (any OpenAI-compatible or Anthropic-style endpoint, configured by the
    person who runs it) so a local model can generate storyboards or inbetween
    poses without a human pasting JSON. *Done.*

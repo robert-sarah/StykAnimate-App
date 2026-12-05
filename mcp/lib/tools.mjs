@@ -32,6 +32,8 @@ import {
 } from './cinema.mjs';
 import {BEATS, scaffoldFilm} from './scaffold.mjs';
 import {queueChecklist, queueScript, renderQueue} from './renderqueue.mjs';
+import {conformFilm, conformRatio, retimeDocument, speedPlan} from './conform.mjs';
+import {visualConsistency} from './consistency.mjs';
 
 const numberSchema = (description, extras = {}) => ({type: 'number', description, ...extras});
 const integerSchema = (description, extras = {}) => ({type: 'integer', description, ...extras});
@@ -1081,6 +1083,96 @@ export function buildTools(session) {
       const {film} = session.film();
       return queueChecklist(film, renderQueue(film));
     },
+  );
+
+  // ---- Conform, retiming and continuity -----------------------------------
+  tool(
+    'conform_plan',
+    'Take the film plan to another frame rate (25, 30, 23.976, ...): every frame number of shots, captions and sound cues is scaled, and the wall-clock length stays the same. Nothing is changed until conform_apply or film_save.',
+    objectSchema('The target rate.', {
+      fps: numberSchema('The new frame rate.'),
+      from_fps: numberSchema('The rate the plan is in now; the film fps when omitted.'),
+    }, ['fps']),
+    ({fps, from_fps}) => {
+      const {film} = session.film();
+      const {film: conformed, ratio, from_fps: from, to_fps: to} = conformFilm(film, {fps, from_fps});
+      return {ratio, from_fps: from, to_fps: to, conformed_preview: {shots: conformed.shots, captions: conformed.captions, cues: conformed.cues}};
+    },
+  );
+
+  tool(
+    'conform_apply',
+    'Conform the open film plan to another frame rate in place (the inverse of conform_plan; run film_save to keep it).',
+    objectSchema('The target rate.', {
+      fps: numberSchema('The new frame rate.'),
+      from_fps: numberSchema('The rate the plan is in now; the film fps when omitted.'),
+    }, ['fps']),
+    ({fps, from_fps}) => {
+      const {film} = session.film();
+      const {film: conformed, ratio, from_fps: from, to_fps: to} = conformFilm(film, {fps, from_fps});
+      // Replace the plan's contents in place so the session keeps pointing at it.
+      for (const key of Object.keys(film)) delete film[key];
+      Object.assign(film, conformed);
+      return {ratio, from_fps: from, to_fps: to, fps: film.fps, shots: film.shots.length};
+    },
+  );
+
+  tool(
+    'speed_plan',
+    'Slow a shot down or speed it up: the new frame count and what to do inside the project (more inbetweens for slow motion, fewer frames for fast).',
+    objectSchema('The shot and speed.', {
+      shot_id: stringSchema('Shot id in the film plan.'),
+      speed: numberSchema('0.5 is half speed (slow motion), 2 is twice as fast.'),
+      fps: integerSchema('Frame rate for the seconds in the plan.'),
+    }, ['shot_id', 'speed']),
+    ({shot_id, speed, fps}) => {
+      const {film} = session.film();
+      const shot = film.shots.find(candidate => candidate.id === shot_id);
+      if (!shot) throw new Error(`No shot ${shot_id} in the plan.`);
+      return speedPlan(shot, {speed, fps: fps ?? film.fps ?? 24});
+    },
+  );
+
+  tool(
+    'retime_project',
+    'Stretch or compress the open project\'s timing: every keyframe\'s ticks are scaled (0.5 = half speed, twice as long).',
+    objectSchema('The speed.', {
+      path: stringSchema('Optional project path.'),
+      speed: numberSchema('0.5 is half speed (longer), 2 is twice as fast (shorter).'),
+    }, ['speed']),
+    ({path, speed}) => {
+      const {document} = session.project(path);
+      return retimeDocument(document, {speed});
+    },
+  );
+
+  tool(
+    'consistency_check',
+    'Visual continuity across the open projects: canvas and rate match the delivery, figure colours and names hold between shots, project lengths match the plan, cameras are possible.',
+    objectSchema('Which projects to compare.', {
+      shot_ids: {type: 'array', items: stringSchema('Shot id.'), description: 'Shots to check; every open project when omitted.'},
+    }),
+    ({shot_ids}) => {
+      const {film} = session.film();
+      const documents = new Map();
+      for (const shot of film.shots ?? []) {
+        if (shot_ids && !shot_ids.includes(shot.id)) continue;
+        if (shot.project && session.documents.has(shot.project)) {
+          documents.set(shot.id, session.documents.get(shot.project));
+        }
+      }
+      return visualConsistency(film, documents);
+    },
+  );
+
+  tool(
+    'conform_ratio',
+    'What a frame-rate change does to frame numbers: the exact ratio and the rounding story.',
+    objectSchema('The two rates.', {
+      from_fps: numberSchema('The rate the film is in.'),
+      to_fps: numberSchema('The rate to move to.'),
+    }, ['from_fps', 'to_fps']),
+    ({from_fps, to_fps}) => conformRatio(from_fps, to_fps),
   );
 
   // ---- AI bridge -----------------------------------------------------------

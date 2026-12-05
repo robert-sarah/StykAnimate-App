@@ -25,6 +25,9 @@ uploaded anywhere.
   (title card, story beats with motion keyed in, dialogue with captions, sound
   cues, credits), and the render queue turns the plan into `styk export` calls for
   a night render.
+- Conform and continuity: move a film between frame rates without drift, slow a
+  shot down or speed it up with the plan and the project both handled, and check
+  visual continuity across shots before the render.
 
 ## Run it
 
@@ -66,6 +69,7 @@ answers with the server identity.
 | Titles and delivery | `title_card`, `credits_roll`, `title_captions`, `film_report`, `delivery_presets`, `delivery_set` |
 | Sound and cinematography | `sound_cue_add`, `sound_cue_remove`, `sound_cue_sheet`, `sound_cue_csv`, `adr_sheet`, `loudness_plan`, `cinema_moves`, `cinema_camera`, `transition_list`, `transition_apply` |
 | Scaffolding and rendering | `beat_list`, `film_scaffold`, `render_queue`, `render_script`, `render_checklist` |
+| Conform and continuity | `conform_ratio`, `conform_plan`, `conform_apply`, `speed_plan`, `retime_project`, `consistency_check` |
 | AI bridge | `ai_status`, `ai_complete` |
 
 Three prompts get a client started: `direct_a_film` (story → rendered plan),
