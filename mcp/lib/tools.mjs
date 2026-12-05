@@ -34,6 +34,10 @@ import {BEATS, scaffoldFilm} from './scaffold.mjs';
 import {queueChecklist, queueScript, renderQueue} from './renderqueue.mjs';
 import {conformFilm, conformRatio, retimeDocument, speedPlan} from './conform.mjs';
 import {visualConsistency} from './consistency.mjs';
+import {
+  addDay, addMilestone, assignShot, estimateShot, newSchedule, planSchedule, scheduleCsv,
+  scheduleSheet, scheduleStatus,
+} from './schedule.mjs';
 
 const numberSchema = (description, extras = {}) => ({type: 'number', description, ...extras});
 const integerSchema = (description, extras = {}) => ({type: 'integer', description, ...extras});
@@ -54,6 +58,8 @@ export class Session {
     this.films = new Map();
     this.activeProject = null;
     this.activeFilm = null;
+    this.schedules = new Map();
+    this.activeSchedule = null;
   }
 
   /** A path as an absolute path inside the server root, or an explanation of why not. */
@@ -100,6 +106,11 @@ export class Session {
     }
     if (!this.activeFilm) throw new Error('No film plan is open. Call film_new first.');
     return this.activeFilm;
+  }
+
+  schedule() {
+    if (!this.activeSchedule) throw new Error('No production calendar is open. Call schedule_new first.');
+    return this.activeSchedule;
   }
 }
 
@@ -1173,6 +1184,117 @@ export function buildTools(session) {
       to_fps: numberSchema('The rate to move to.'),
     }, ['from_fps', 'to_fps']),
     ({from_fps, to_fps}) => conformRatio(from_fps, to_fps),
+  );
+
+  // ---- Production scheduling ----------------------------------------------
+  tool(
+    'schedule_new',
+    'Open a production calendar: working days, hours per day, animation speed and the revision factor every estimate carries.',
+    objectSchema('The calendar.', {
+      title: stringSchema('Production title.'),
+      start_date: stringSchema('First day, YYYY-MM-DD.'),
+      weekdays: {type: 'array', items: integerSchema('0 (Sunday) to 6 (Saturday).'), description: 'The working days; Monday to Friday by default.'},
+      hours_per_day: numberSchema('Capacity of a production day.'),
+      frames_per_hour: numberSchema('Animation speed.'),
+      revision_factor: numberSchema('How much a revision pass adds (1.5 by default).'),
+      setup_minutes_per_shot: integerSchema('Setup time per shot.'),
+    }),
+    (options) => {
+      const schedule = newSchedule(options);
+      session.schedules.set(schedule.title, schedule);
+      session.activeSchedule = schedule;
+      return schedule;
+    },
+  );
+
+  tool(
+    'schedule_estimate',
+    'How long one shot takes to animate: frames, setup, lip sync and the revision pass.',
+    objectSchema('Which shot.', {shot_id: stringSchema('Shot id in the film plan.')}, ['shot_id']),
+    ({shot_id}) => {
+      const {film} = session.film();
+      const shot = film.shots.find(candidate => candidate.id === shot_id);
+      if (!shot) throw new Error(`No shot ${shot_id} in the plan.`);
+      return estimateShot(shot, session.schedule());
+    },
+  );
+
+  tool(
+    'schedule_plan',
+    'Plan every unplanned shot across working days: days fill in film order, a shot is never split, and a shot too long for a day is flagged as an overload.',
+    objectSchema('No arguments.'),
+    () => {
+      const {film} = session.film();
+      return planSchedule(film, session.schedule());
+    },
+  );
+
+  tool(
+    'schedule_add_day',
+    'Add a production day by hand (a reshoot day, a buffer day, a day for sound).',
+    objectSchema('The day.', {
+      date: stringSchema('YYYY-MM-DD; the next working day when omitted.'),
+      unit: stringSchema('What the day is for: Animation, Storyboard, Sound, Buffer...'),
+      notes: stringSchema('Day notes.'),
+      capacity_hours: numberSchema('Hours available that day.'),
+    }),
+    (options) => addDay(session.schedule(), options),
+  );
+
+  tool(
+    'schedule_assign',
+    'Put one shot on one production day; it leaves the day it was on.',
+    objectSchema('The assignment.', {
+      shot_id: stringSchema('Shot id.'),
+      day_id: stringSchema('Day id, e.g. D2.'),
+    }, ['shot_id', 'day_id']),
+    ({shot_id, day_id}) => {
+      const {film} = session.film();
+      return assignShot(session.schedule(), film, {shot_id, day_id});
+    },
+  );
+
+  tool(
+    'schedule_add_milestone',
+    'Add a gate to the production: storyboard lock, animation lock, sound mix, delivery.',
+    objectSchema('The milestone.', {
+      name: stringSchema('What the gate is called.'),
+      date: stringSchema('YYYY-MM-DD.'),
+      depends_on: stringSchema('What must finish first.'),
+    }, ['name']),
+    (options) => addMilestone(session.schedule(), options),
+  );
+
+  tool(
+    'schedule_sheet',
+    'The production calendar as the sheet pinned in the studio: days, hours, assigned shots and milestones.',
+    objectSchema('No arguments.'),
+    () => {
+      const {film} = session.film();
+      return scheduleSheet(session.schedule(), film);
+    },
+  );
+
+  tool(
+    'schedule_csv',
+    'The calendar as CSV for a spreadsheet or a project tool; writes the file when a path is given.',
+    objectSchema('Where to write.', {path: stringSchema('Optional output path.')}),
+    ({path}) => {
+      const {film} = session.film();
+      const csv = scheduleCsv(session.schedule(), film);
+      if (path) atomicWrite(session.path(path), Buffer.from(`${csv}\n`, 'utf8'));
+      return {csv, written: path ? session.path(path) : null};
+    },
+  );
+
+  tool(
+    'schedule_status',
+    'Where the production stands: shots planned and done, hours, the last day, the delivery date and whether it is on track.',
+    objectSchema('No arguments.'),
+    () => {
+      const {film} = session.film();
+      return scheduleStatus(session.schedule(), film);
+    },
   );
 
   // ---- AI bridge -----------------------------------------------------------
