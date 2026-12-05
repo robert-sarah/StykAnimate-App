@@ -10,7 +10,11 @@ uploaded anywhere.
 - Files only: the tools read and write project files under a root folder. The
   running app is not involved and is not controlled.
 - Complete film pipeline: screenplay → storyboard → shots → poses and tweens →
-  camera → captions → continuity → render plan.
+  motion library → camera → lip sync → captions → titles and credits →
+  continuity → film report → render plan.
+- A motion library: walk, run, idle, jump, punch, kick, wave, nod, fall and a
+  fight combo, with professional staging (anticipation, action, follow-through)
+  and seamless cycles.
 
 ## Run it
 
@@ -44,8 +48,11 @@ answers with the server identity.
 | Projects | `project_open`, `project_info`, `project_validate`, `project_save`, `formats_supported`, `pivot_decode` |
 | Structure | `figure_list`, `object_list`, `layer_list`, `audio_list`, `timeline_list`, `keyframe_at_tick` |
 | Animation | `pose_get`, `pose_set`, `keyframe_insert`, `keyframe_delete`, `keyframe_interpolate` |
+| Motion library | `motion_list`, `rig_map`, `motion_apply` (walk, run, idle, jump, punch, kick, wave, nod, shake_head, fall, fight_combo) |
+| Lip sync | `lipsync_line`, `lipsync_shot`, `lipsync_visemes` |
 | Cinematography | `camera_get`, `camera_set`, `camera_move` (pan, zoom, dolly, shake) |
 | Film pipeline | `screenplay_parse`, `film_new`, `film_load`, `film_save`, `film_info`, `shot_add`, `shot_update`, `shot_remove`, `shot_list`, `cast_add`, `cast_list`, `caption_add`, `caption_export_srt`, `continuity_check`, `render_plan` |
+| Titles and delivery | `title_card`, `credits_roll`, `title_captions`, `film_report`, `delivery_presets`, `delivery_set` |
 | AI bridge | `ai_status`, `ai_complete` |
 
 Three prompts get a client started: `direct_a_film` (story → rendered plan),
@@ -93,6 +100,7 @@ npm run mcp:test        # node --test mcp/test/*.test.mjs
 ```
 
 The tests cover the container formats (both versions, damage detection), the
-document model (poses, tweens with shortest-turn angles, camera moves), the film
-pipeline (screenplay, continuity, SRT, render plan) and the protocol end to end
+document model (poses, tweens with shortest-turn angles, camera moves), the
+motion library (rig mapping, cycles and staged actions), lip sync timing, titles
+and credits, the film report and delivery presets, and the protocol end to end
 through a real server instance.

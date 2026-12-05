@@ -92,15 +92,22 @@ Built here, in order:
    Context Protocol server, zero dependencies, that lets any AI assistant
    read, inspect, edit and export StykAnimate and Pivot projects, and drive a
    full film pipeline: screenplay, storyboard, shots, cast, subtitles, render
-   plan. See [MCP.md](MCP.md).
+   plan. See [MCP.md](MCP.md). *Done.*
 2. **Film pipeline tools** on top of the MCP server: screenplay → shot list,
    storyboard management, auto-tweening between poses, camera move presets,
    caption tracks with SRT export, continuity checks, and a render plan that a
-   batch renderer can execute.
-3. **AI bridge**: the server can route its own tools through an AI model
+   batch renderer can execute. *Done.*
+3. **A motion library**: procedural walk, run, idle, jump, punch, kick, wave,
+   nod, fall and fight-combo presets with professional staging, rig-role mapping
+   per figure and lip-sync viseme timing from dialogue. *Done.*
+4. **Titles and delivery**: title cards in the title-safe area, credits,
+   delivery presets (1080p, 4K, cinema scope, vertical, social, GIF, alpha,
+   frames) and a director's report: length, average shot length, pacing,
+   dialogue density, caption coverage. *Done.*
+5. **AI bridge**: the server can route its own tools through an AI model
    (any OpenAI-compatible or Anthropic-style endpoint, configured by the
    person who runs it) so a local model can generate storyboards or inbetween
-   poses without a human pasting JSON.
+   poses without a human pasting JSON. *Done.*
 
 Later, in the app itself (needs the engine and the interface, so it follows
 the headless layer): storyboard panel, shot bin and sequence assembly,

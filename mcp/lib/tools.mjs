@@ -18,6 +18,10 @@ import {
   addCaption, addCast, addShot, captionsToSrt, continuityCheck, newFilm, parseScreenplay,
   removeShot, renderPlan, updateShot,
 } from './film.mjs';
+import {PRESETS, PRESET_FRAMES, applyMotion, motionFrames, rigRoles} from './motion.mjs';
+import {shotLipSync, visemeCatalog, visemeTrack} from './lipsync.mjs';
+import {creditsRoll, titleCard, titleCaptions} from './titles.mjs';
+import {DELIVERY_PRESETS, applyDeliveryPreset, filmReport} from './report.mjs';
 
 const numberSchema = (description, extras = {}) => ({type: 'number', description, ...extras});
 const integerSchema = (description, extras = {}) => ({type: 'integer', description, ...extras});
@@ -556,6 +560,185 @@ export function buildTools(session) {
     () => {
       const {film} = session.film();
       return renderPlan(film);
+    },
+  );
+
+  // ---- Motion library -------------------------------------------------------
+  tool(
+    'motion_list',
+    'The motion library: walk, run, idle, jump, punch, kick, wave, nod, shake_head, fall and fight_combo, with their cycle lengths.',
+    objectSchema('No arguments.'),
+    () => ({
+      presets: PRESETS.map(name => ({name, cycle_frames: PRESET_FRAMES[name], preview: motionFrames(name, {count: 3})})),
+      notes: 'Cycles repeat seamlessly; one-shots are staged with anticipation, action and follow-through. Angles are radians added to the figure base pose.',
+    }),
+  );
+
+  tool(
+    'rig_map',
+    'How a figure type is mapped to animation roles (torso, head, arms, legs). Use the result as the rig argument of motion_apply.',
+    objectSchema('Which figure.', {
+      path: stringSchema('Optional project path.'),
+      figure_type_id: integerSchema('Figure type id, from figure_list.'),
+    }, ['figure_type_id']),
+    ({path, figure_type_id}) => {
+      const {document} = session.project(path);
+      const type = (document.figure_types ?? []).find(candidate => candidate.figure_type_id === figure_type_id);
+      if (!type) throw new Error(`No figure type ${figure_type_id} in this project.`);
+      return {figure_type_id, name: type.name, rig: rigRoles(type)};
+    },
+  );
+
+  tool(
+    'motion_apply',
+    'Animate a figure with a motion preset from the library: it inserts the preset keyframes starting at a keyframe. Cycles give one cycle; pass count for more frames.',
+    objectSchema('The motion.', {
+      path: stringSchema('Optional project path.'),
+      unique_id: integerSchema('Figure instance id, from object_list.'),
+      keyframe: integerSchema('Keyframe to start the motion at.'),
+      preset: stringSchema('Preset name, from motion_list.', {enum: PRESETS}),
+      count: integerSchema('Frames of motion; the preset default when omitted.'),
+      strength: numberSchema('Scales every angle and travel.'),
+      stride: numberSchema('Scales travel only (walk and run distance).'),
+      rig: objectSchema('Role to segment-index map; the guessed rig when omitted.', {
+        torso: integerSchema('Segment index for the torso.'),
+        head: integerSchema('Segment index for the head.'),
+        arm_l: integerSchema('Left upper arm.'),
+        forearm_l: integerSchema('Left forearm.'),
+        arm_r: integerSchema('Right upper arm.'),
+        forearm_r: integerSchema('Right forearm.'),
+        leg_l: integerSchema('Left thigh.'),
+        shin_l: integerSchema('Left shin.'),
+        leg_r: integerSchema('Right thigh.'),
+        shin_r: integerSchema('Right shin.'),
+      }),
+    }, ['unique_id', 'keyframe', 'preset']),
+    ({path, unique_id, keyframe, preset, count, strength, stride, rig}) => {
+      const {document} = session.project(path);
+      return applyMotion(
+        document,
+        {uniqueId: unique_id, keyframeIndex: keyframe, preset, count, strength, stride, rig},
+        {getPose, setPose, insertKeyframe},
+      );
+    },
+  );
+
+  // ---- Dialogue and lip sync -----------------------------------------------
+  tool(
+    'lipsync_line',
+    'A line of dialogue as a timed viseme track (mouth shapes with frames and openness) to key the mouth against.',
+    objectSchema('The line.', {
+      line: stringSchema('The spoken line.'),
+      character: stringSchema('Who speaks.'),
+      start_frame: integerSchema('Frame the line starts at.'),
+      fps: integerSchema('Frame rate for the timing.'),
+      words_per_minute: integerSchema('Speaking rate; 150 is conversational.'),
+    }, ['line']),
+    ({line, character, start_frame, fps, words_per_minute}) =>
+      visemeTrack(line, {character, start_frame, fps, words_per_minute}),
+  );
+
+  tool(
+    'lipsync_shot',
+    'Every line of a shot as timed viseme tracks, in order, with the pauses between lines.',
+    objectSchema('Which shot.', {
+      shot_id: stringSchema('Shot id in the film plan.'),
+      start_frame: integerSchema('Frame the shot dialogue starts at.'),
+      fps: integerSchema('Frame rate for the timing.'),
+    }, ['shot_id']),
+    ({shot_id, start_frame, fps}) => {
+      const {film} = session.film();
+      const shot = film.shots.find(candidate => candidate.id === shot_id);
+      if (!shot) throw new Error(`No shot ${shot_id} in the plan.`);
+      return shotLipSync(shot, {fps: fps ?? film.fps ?? 24, start_frame: start_frame ?? 0});
+    },
+  );
+
+  tool(
+    'lipsync_visemes',
+    'The viseme catalog the lip sync uses, with what each mouth shape looks like.',
+    objectSchema('No arguments.'),
+    () => visemeCatalog(),
+  );
+
+  // ---- Titles, credits and the film report --------------------------------
+  tool(
+    'title_card',
+    'A title card plan: text placement inside the title-safe area, font scale and fade timing. Feed it to title_captions for subtitles.',
+    objectSchema('The title.', {
+      title: stringSchema('The main title.'),
+      subtitle: stringSchema('The subtitle or episode line.'),
+      placement: stringSchema('Placement on the canvas.', {enum: ['center', 'top', 'lower_third']}),
+      hold_frames: integerSchema('How long the card holds.'),
+      fade_frames: integerSchema('Length of each fade.'),
+      width: integerSchema('Delivery canvas width.'),
+      height: integerSchema('Delivery canvas height.'),
+      fps: integerSchema('Frame rate.'),
+    }, ['title']),
+    ({title, subtitle, placement, hold_frames, fade_frames, width, height, fps}) =>
+      titleCard({
+        title,
+        subtitle,
+        placement,
+        hold_frames,
+        fade_frames,
+        fps,
+        canvas: {width: width ?? 1920, height: height ?? 1080},
+      }),
+  );
+
+  tool(
+    'credits_roll',
+    'An end-credits plan: cards or a scrolling roll, with role/name entries and timing.',
+    objectSchema('The credits.', {
+      credits: {type: 'array', description: 'Entries: {role, name}.', items: {type: 'object'}},
+      style: stringSchema('cards or scroll.', {enum: ['cards', 'scroll']}),
+      seconds_per_card: numberSchema('How long each credit card shows.'),
+      width: integerSchema('Delivery canvas width.'),
+      height: integerSchema('Delivery canvas height.'),
+      fps: integerSchema('Frame rate.'),
+    }, ['credits']),
+    ({credits, style, seconds_per_card, width, height, fps}) =>
+      creditsRoll({credits, style, seconds_per_card, fps, canvas: {width: width ?? 1920, height: height ?? 1080}}),
+  );
+
+  tool(
+    'title_captions',
+    'Subtitle entries from a title card or credits plan, ready for caption_export_srt.',
+    objectSchema('The plan.', {
+      plan: objectSchema('A title_card or credits_roll result.'),
+      start_frame: integerSchema('Frame the titles start at.'),
+      fps: integerSchema('Frame rate.'),
+    }, ['plan']),
+    ({plan, start_frame, fps}) => titleCaptions(plan, {start_frame, fps}),
+  );
+
+  tool(
+    'film_report',
+    'The director numbers before export: length, shot count, average shot length, pacing, dialogue density, caption coverage and what to fix.',
+    objectSchema('No arguments.'),
+    () => {
+      const {film} = session.film();
+      return filmReport(film, {project: session.activeProject});
+    },
+  );
+
+  tool(
+    'delivery_presets',
+    'The delivery presets a film can be mastered for: film 1080p, 4K, cinema scope, vertical, social, GIF loop, WebM alpha, PNG frames.',
+    objectSchema('No arguments.'),
+    () => DELIVERY_PRESETS,
+  );
+
+  tool(
+    'delivery_set',
+    'Master the film for a delivery preset: canvas, fps, format and loudness target go into the render plan.',
+    objectSchema('Which preset.', {
+      preset: stringSchema('Preset name, from delivery_presets.', {enum: Object.keys(DELIVERY_PRESETS)}),
+    }, ['preset']),
+    ({preset}) => {
+      const {film} = session.film();
+      return {preset, render: applyDeliveryPreset(film, preset)};
     },
   );
 
