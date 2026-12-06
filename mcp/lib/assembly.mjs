@@ -12,16 +12,16 @@
  */
 
 const SEGMENTS = [
-  {name: 'torso', parent: 0, length: 62, angle: -Math.PI / 2, thickness: 5},
-  {name: 'head', parent: 1, length: 22, angle: -Math.PI / 2, thickness: 4},
-  {name: 'upper_arm_l', parent: 1, length: 34, angle: -Math.PI / 2 - 0.5, thickness: 4},
-  {name: 'forearm_l', parent: 3, length: 32, angle: -0.35, thickness: 4},
-  {name: 'upper_arm_r', parent: 1, length: 34, angle: -Math.PI / 2 + 0.5, thickness: 4},
-  {name: 'forearm_r', parent: 5, length: 32, angle: 0.35, thickness: 4},
-  {name: 'thigh_l', parent: 1, length: 42, angle: Math.PI / 2 - 0.22, thickness: 4.5},
-  {name: 'shin_l', parent: 7, length: 42, angle: 0.18, thickness: 4.5},
-  {name: 'thigh_r', parent: 1, length: 42, angle: Math.PI / 2 + 0.22, thickness: 4.5},
-  {name: 'shin_r', parent: 9, length: 42, angle: -0.18, thickness: 4.5},
+  {name: 'torso', parent: 0, length: 62, angle: -Math.PI / 2, thickness: 10, primitive: 0},
+  {name: 'head', parent: 1, length: 22, angle: -Math.PI / 2, thickness: 18, primitive: 3},
+  {name: 'upper_arm_l', parent: 1, length: 34, angle: -Math.PI / 2 - 0.5, thickness: 8, primitive: 0},
+  {name: 'forearm_l', parent: 3, length: 32, angle: -0.35, thickness: 8, primitive: 0},
+  {name: 'upper_arm_r', parent: 1, length: 34, angle: -Math.PI / 2 + 0.5, thickness: 8, primitive: 0},
+  {name: 'forearm_r', parent: 5, length: 32, angle: 0.35, thickness: 8, primitive: 0},
+  {name: 'thigh_l', parent: 1, length: 42, angle: Math.PI / 2 - 0.22, thickness: 9, primitive: 0},
+  {name: 'shin_l', parent: 7, length: 42, angle: 0.18, thickness: 9, primitive: 0},
+  {name: 'thigh_r', parent: 1, length: 42, angle: Math.PI / 2 + 0.22, thickness: 9, primitive: 0},
+  {name: 'shin_r', parent: 9, length: 42, angle: -0.18, thickness: 9, primitive: 0},
 ];
 
 const PALETTE = [
@@ -29,35 +29,40 @@ const PALETTE = [
   [142, 68, 173], [0, 150, 136], [255, 112, 67], [120, 144, 156],
 ];
 
-/** One stickman figure type, with the joints a rig maps to motion roles. */
+/** One stickman figure type, with the joints a rig maps to motion roles.
+ *  Primitive codes are the editor's (src/pivot/model.mjs): 0 = line, 3 = filled
+ *  circle. Code 2 is an image segment, which draws nothing without an asset. */
 export function stickmanFigureType(figureTypeId, name, colorRgb = PALETTE[0]) {
   return {
     figure_type_id: figureTypeId,
     name,
     segment_count: SEGMENTS.length,
-    segments: SEGMENTS.map((segment, index) => ({
-      segment_id: index + 1,
-      parent_id: segment.parent === 0 ? 0 : segment.parent,
-      length: segment.length,
-      angle_rad: segment.angle,
-      thickness: segment.thickness,
-      bend_rad: 0,
-      primitive_code: index === 1 ? 3 : 2,
-      aux_code: 0,
-      flags: 0,
-      segment_type: index === 1 ? 'circle' : 'line',
-      segment_kind: index === 1 ? 'circle' : 'line',
-      color_rgb: colorRgb,
-      transparency: 0,
-      extra_u16: 0,
-      extra_u8_a: 0,
-      extra_u8_b: 0,
-      extra: [0, 0, 0],
-      visible: true,
-      z_order: index + 1,
-      is_static: false,
-      flag_bits: {is_static: false},
-    })),
+    segments: SEGMENTS.map((segment, index) => {
+      const head = segment.primitive === 3;
+      return {
+        segment_id: index + 1,
+        parent_id: segment.parent === 0 ? 0 : segment.parent,
+        length: segment.length,
+        angle_rad: segment.angle,
+        thickness: segment.thickness,
+        bend_rad: 0,
+        primitive_code: segment.primitive,
+        aux_code: 0,
+        flags: segment.primitive,
+        segment_type: head ? 'circle' : 'line',
+        segment_kind: head ? 'circleFill' : 'line',
+        color_rgb: colorRgb,
+        transparency: 0,
+        extra_u16: 0,
+        extra_u8_a: 0,
+        extra_u8_b: 0,
+        extra: [0, 0, 0],
+        visible: true,
+        z_order: index + 1,
+        is_static: false,
+        flag_bits: {is_static: false},
+      };
+    }),
     polyfills: [],
     image_assets: [],
     text_assets: [],
