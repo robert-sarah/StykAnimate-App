@@ -81,7 +81,7 @@ jobs:
           if-no-files-found: error
 
       - name: Create prerelease with the EXE files
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ env.RELEASE_VERSION }}-build
           name: StykAnimate v${{ env.RELEASE_VERSION }} (Windows x64)
